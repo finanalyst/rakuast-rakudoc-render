@@ -198,7 +198,9 @@ class RakuDoc::Processor {
             }
             unless @place-toc.grep({ .value ~~ / ^ \d | ^ '*' | ^ 'head' / }) {
                 # auto generate unless place has done this
-                $!current.rendered-toc = self.complete-toc( :spec( '*'), :caption( %doc-options<auto-toc>));
+                my $caption =  %doc-options<auto-toc>;
+                $caption = 'give :auto-toc a string value' if $caption.isa(Bool);
+                $!current.rendered-toc = self.complete-toc( :spec( '*'), :$caption);
                 for $!current.rendered-toc.has-PCells {
                     $!current.warnings.push( 'In ToC: ' ~ $_ )
                 }
@@ -217,7 +219,9 @@ class RakuDoc::Processor {
                 }
             }
             else {
-                $!current.rendered-index = self.complete-index( :spec( '*'), :caption( %doc-options<auto-index>));
+                my $caption = %doc-options<auto-index>;
+                $caption = 'give :auto-index a string value' if $caption.isa(Bool);
+                $!current.rendered-index = self.complete-index( :spec( '*'), :$caption);
                 for $!current.rendered-index.has-PCells {
                     $!current.warnings.push( 'In Index: ' ~ $_ )
                 }
