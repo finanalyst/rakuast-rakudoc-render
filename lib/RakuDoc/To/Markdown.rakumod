@@ -140,9 +140,9 @@ class RakuDoc::To::Markdown {
         my constant WEIGHTY-OFF = '</span>';
         my @bullets = <<\x2022 \x25b9 \x2023 \x2043 \x2219>> ;
         %(
-            #| special key to name template set
+            # special key to name template set
             _name => -> %, $ { 'markdown templates' },
-            #| renders =code blocks
+            # renders =code blocks
             code => -> %prm, $tmpl {
                 my $del = %prm<delta> // '';
                 my $numeration = %prm<numeration> ?? %prm<numeration>».Str.join ~ "\n" !! '';
@@ -150,7 +150,7 @@ class RakuDoc::To::Markdown {
                 ~ %prm<contents>.Str.trim-trailing
                 ~ "\n```\n"
             },
-            #| renders =input block
+            # renders =input block
             input => -> %prm, $tmpl {
                 my $del = %prm<delta> // '';
                 my $numeration = %prm<numeration> ?? %prm<numeration>».Str.join ~ "\n" !! '';
@@ -158,7 +158,7 @@ class RakuDoc::To::Markdown {
                 ~ %prm<contents>
                 ~ "\n```\n"
             },
-            #| renders =output block
+            # renders =output block
             output => -> %prm, $tmpl {
                 my $del = %prm<delta> // '';
                 my $numeration = %prm<numeration> ?? %prm<numeration>».Str.join ~ "\n" !! '';
@@ -166,9 +166,9 @@ class RakuDoc::To::Markdown {
                 ~ %prm<contents>
                 ~ "\n```\n"
              },
-            #| renders =comment block
+            # renders =comment block
             comment => -> %prm, $tmpl { '' },
-            #| renders =formula block
+            # renders =formula block
             formula => -> %prm, $tmpl {
                 my $head = $tmpl('head', %(
                     :contents(%prm<caption>),
@@ -176,7 +176,7 @@ class RakuDoc::To::Markdown {
                 ));
                 PStr.new: $head ~ %prm<formula> ~ "\n\n"
             },
-            #| renders =head block
+            # renders =head block
             head => -> %prm, $tmpl {
                 my $del = %prm<delta> // '';
                 # using level + 1 so that TITLE is always larger
@@ -196,8 +196,8 @@ class RakuDoc::To::Markdown {
                     ($del if $del) ~ "\n\n" ~
                     $h ~ $contents ~ "\n"
             },
-            #| rendering the content from the :delta option
-            #| see inline variant markup-Δ
+            # rendering the content from the :delta option
+            # see inline variant markup-Δ
             delta => -> %prm, $tmpl {
                 ( %prm<note> ??
                        DEVEL-NOTE-ON ~ %prm<note> ~ DEVEL-NOTE-OFF
@@ -208,15 +208,15 @@ class RakuDoc::To::Markdown {
                 %prm<versions> ~ DEVEL-VERSION-OFF ~
                 "\n\n"
             },
-            #| renders =defn block
+            # renders =defn block
             defn => -> %prm, $tmpl {
                 DEFN-TERM-ON ~ (%prm<numeration> ?? %prm<numeration>».Str.join !! %prm<term>) ~ DEFN-TERM-OFF ~ "  \n" ~
                 DEFN-TEXT-ON ~ %prm<contents> ~ DEFN-TEXT-OFF ~ "  \n"
             },
-            #| renders =numdefn block
-            #| special template to render a defn list data structure
+            # renders =numdefn block
+            # special template to render a defn list data structure
             defn-list => -> %prm, $tmpl { "  \n" ~ [~] %prm<defn-list> },
-            #| renders =item block
+            # renders =item block
             item => -> %prm, $tmpl {
                 if %prm<numeration> {
                    %prm<numeration>».Str.join ~ "  \n"
@@ -229,17 +229,17 @@ class RakuDoc::To::Markdown {
                     $indent ~ $bullet ~ ' ' ~ %prm<contents>.trim ~ "  \n"
                 }
             },
-            #| special template to render an item list data structure
+            # special template to render an item list data structure
             item-list => -> %prm, $tmpl {
                 "  \n" ~ [~] %prm<item-list>
             },
-            #| renders =nested block
+            # renders =nested block
             nested => -> %prm, $tmpl {
                 PStr.new: '> ' ~
                     (%prm<target> ?? '<span class="nested" id="' ~ %prm<target> ~ '"></span>' !! '') ~
                         ( %prm<numeration> ?? %prm<numeration>».Str.join !! %prm<contents> ) ~ ("\n\n" unless %prm<inline>)
             },
-            #| renders =para block
+            # renders =para block
             para => -> %prm, $tmpl {
                 if %prm<is-in-head> {
                     PStr.new: %prm<contents>
@@ -250,7 +250,7 @@ class RakuDoc::To::Markdown {
                         ( %prm<numeration> ?? %prm<numeration>».Str.join !! %prm<contents> ) ~ ("  \n" unless %prm<inline>)
                 }
             },
-            #| renders =place block
+            # renders =place block
             place => -> %prm, $tmpl {
                 my $rv = $tmpl('head', %(
                     :contents(%prm<caption>),
@@ -269,14 +269,14 @@ class RakuDoc::To::Markdown {
                 }
                 $rv ~ "\n\n";
             },
-            #| renders =rakudoc block
+            # renders =rakudoc block
             rakudoc => -> %prm, $tmpl { %prm<contents> ~ "\n" }, #pass through without change
-            #| renders =section block
+            # renders =section block
             section => -> %prm, $tmpl {
                 (%prm<delta> // '') ~
                 ( %prm<numeration> ?? %prm<numeration>».Str.join !! %prm<contents> ) ~ "\n"
             },
-            #| renders =SEMANTIC block, if not otherwise given
+            # renders =SEMANTIC block, if not otherwise given
             semantic => -> %prm, $tmpl {
                 my $head = $tmpl('head', %(
                     :contents(%prm<caption>),
@@ -285,9 +285,9 @@ class RakuDoc::To::Markdown {
                 ( $head unless %prm<hidden> ) ~
                 %prm<contents> ~ "\n\n"
             },
-            #| renders =pod block
+            # renders =pod block
             pod => -> %prm, $tmpl { %prm<contents> },
-            #| renders =table block
+            # renders =table block
             table => -> %prm, $tmpl {
                 my $del = %prm<delta> // '';
                 # using level + 1 so that TITLE is always larger
@@ -343,7 +343,7 @@ class RakuDoc::To::Markdown {
                 }
                 $rv
             },
-            #| renders any unknown block minimally
+            # renders any unknown block minimally
             unknown => -> %prm, $tmpl {
                 my $contents = qq[Unknown { %prm<type> } has no template];
                 my $head = $tmpl('head', %(
@@ -355,7 +355,7 @@ class RakuDoc::To::Markdown {
                     $tmpl.globals.escape.( %prm<contents>.Str.trim-trailing ) ~
                     "\n```\n\n"
             },
-            #| Version numbers should appear on the same line as the heading
+            # Version numbers should appear on the same line as the heading
             VERSION => -> %prm, $tmpl {
                 my $contents = (%prm<caption> ?? %prm<caption> !! 'Version' ) ~ '&nbsp;' x 4 ~ %prm<contents>.Str;
                 my $head = $tmpl('head', %(
@@ -365,7 +365,7 @@ class RakuDoc::To::Markdown {
                 if %prm<hidden> { qq| <div class="rakudoc-version">$contents\</div> | }
                 else { $head }
             },
-            #| special template to encapsulate all the output to save to a file
+            # special template to encapsulate all the output to save to a file
             final => -> %prm, $tmpl {
                 "\n# " ~ %prm<title> ~ "\n\n" ~
                 (%prm<subtitle> ?? ( "\t" ~ %prm<subtitle> ~ "\n\n" ) !! '') ~
@@ -380,13 +380,13 @@ class RakuDoc::To::Markdown {
                 "\n\n" ~
                 ( %prm<warnings> if %prm<warnings>)
             },
-            #| renders a single item in the toc
+            # renders a single item in the toc
             toc-item => -> %prm, $tmpl {
                 my $pref = '&nbsp;' x ( %prm<toc-entry><level> > 3 ?? 3 !! (%prm<toc-entry><level> - 1) * 2 )
                     ~ (%prm<toc-entry><level> > 1 ?? '- ' !! '');
                 PStr.new: qq[$pref\<a href="#{ %prm<toc-entry><target> }">{%prm<toc-entry><caption>}</a>   \n]
             },
-            #| special template to render the toc list
+            # special template to render the toc list
             toc => -> %prm, $tmpl {
                 if %prm<toc-list>:exists && %prm<toc-list>.elems {
                     my $cap = %prm<caption> ?? ("----\n\n## " ~ %prm<caption> ~ "\n\n") !! '';
@@ -397,7 +397,7 @@ class RakuDoc::To::Markdown {
                     PStr.new: ''
                 }
             },
-            #| renders a single item in the index
+            # renders a single item in the index
             index-item => -> %prm, $tmpl {
                 my $n = %prm<level>;
                 my @refs = %prm<refs>.grep(*.isa(Hash)).grep( *.<is-in-heading>.not ).map({
@@ -411,7 +411,7 @@ class RakuDoc::To::Markdown {
                 }
                 else { Nil }
             },
-            #| special template to render the index data structure
+            # special template to render the index data structure
             index => -> %prm, $tmpl {
                 my @inds = %prm<index-list>.grep({ .isa(Str) || .isa(PStr) });
                 if @inds.elems {
@@ -421,7 +421,7 @@ class RakuDoc::To::Markdown {
                 }
                 else { PStr.new: 'No indexed items'  ~ "\n\n" }
             },
-            #| special template to render the citations list
+            # special template to render the citations list
             citations => -> %prm, $tmpl {
                 if %prm<citation-list>:exists && %prm<citation-list>.elems {
                     my $cap = %prm<caption> ?? ("----\n\n## " ~ %prm<caption> ~ "\n\n") !! '';
@@ -432,7 +432,7 @@ class RakuDoc::To::Markdown {
                     PStr.new: ''
                 }
             },
-            #| special template to render the footnotes data structure
+            # special template to render the footnotes data structure
             footnotes => -> %prm, $tmpl {
                 if %prm<footnotes>.elems {
                 PStr.new: "----\n\n## Footnotes\n" ~
@@ -444,7 +444,7 @@ class RakuDoc::To::Markdown {
                 }
                 else { '' }
             },
-            #| special template to render the warnings data structure
+            # special template to render the warnings data structure
             warnings => -> %prm, $tmpl {
                 if %prm<warnings>.elems {
                     PStr.new: "\n\n----\n\n----\n\n## WARNINGS\n\n" ~
@@ -456,114 +456,122 @@ class RakuDoc::To::Markdown {
             },
             ## Markup codes with only display (format codes), no meta data allowed
             ## meta data via Config is allowed
-            #| B< DISPLAY-TEXT >
-            #| Basis/focus of sentence (typically rendered bold)
+            # B< DISPLAY-TEXT >
+            # Basis/focus of sentence (typically rendered bold)
             markup-B => -> %prm, $ {
                 if %prm<in-code> { %prm<contents> }
                 else { BOLD-ON ~ %prm<contents> ~ BOLD-OFF }
             },
-            #| C< DISPLAY-TEXT >
-            #| Code (typically rendered fixed-width)
+            # C< DISPLAY-TEXT >
+            # Code (typically rendered fixed-width)
             markup-C => -> %prm, $tmpl {
                 if %prm<in-code> { %prm<contents> }
                 else { CODE-ON ~ %prm<contents> ~ CODE-OFF }
             },
-            #| H< DISPLAY-TEXT >
-            #| High text (typically rendered superscript)
+            # H< DISPLAY-TEXT >
+            # High text (typically rendered superscript)
             markup-H => -> %prm, $tmpl {
 				if %prm<in-code> { %prm<contents> }
 				else { SUPERSCR-ON ~ %prm<contents> ~ SUPERSCR-OFF }
 			},
-            #| I< DISPLAY-TEXT >
-            #| Important (typically rendered in italics)
+            # I< DISPLAY-TEXT >
+            # Important (typically rendered in italics)
             markup-I => -> %prm, $tmpl {
 				if %prm<in-code> { %prm<contents> }
 				else { ITALIC-ON ~ %prm<contents> ~ ITALIC-OFF }
 			},
-            #| J< DISPLAY-TEXT >
-            #| Junior text (typically rendered subscript)
+            # J< DISPLAY-TEXT >
+            # Junior text (typically rendered subscript)
             markup-J => -> %prm, $tmpl {
 				if %prm<in-code> { %prm<contents> }
 				else { SUBSCR-ON ~ %prm<contents> ~ SUBSCR-OFF }
 			},
-            #| K< DISPLAY-TEXT >
-            #| Keyboard input (typically rendered fixed-width)
+            # K< DISPLAY-TEXT >
+            # Keyboard input (typically rendered fixed-width)
             markup-K => -> %prm, $tmpl {
 				if %prm<in-code> { %prm<contents> }
 				else { KEYBOARD-ON ~ %prm<contents> ~ KEYBOARD-OFF }
 			},
-            #| N< DISPLAY-TEXT >
-            #| Note (text not rendered inline, but visible in some way: footnote, sidenote, pop-up, etc.))
+            # N< DISPLAY-TEXT >
+            # Note (text not rendered inline, but visible in some way: footnote, sidenote, pop-up, etc.))
             markup-N => -> %prm, $tmpl {
                 PStr.new:
                 qq[<a id="{ %prm<retTarget> }" href="#{ %prm<fnTarget> }">] ~
                 FOOTNOTE-ON ~ '[ ' ~ %prm<fnNumber> ~ ' ]' ~ FOOTNOTE-OFF ~
                 '</a>'
             },
-            #| O< DISPLAY-TEXT >
-            #| Overstrike or strikethrough
+            # O< DISPLAY-TEXT >
+            # Overstrike or strikethrough
             markup-O => -> %prm, $tmpl {
 				if %prm<in-code> { %prm<contents> }
 				else { STRIKE-ON ~ %prm<contents> ~ STRIKE-OFF }
 			},
-            #| R< DISPLAY-TEXT >
-            #| Replaceable component or metasyntax
+            # R< DISPLAY-TEXT >
+            # Replaceable component or metasyntax
             markup-R => -> %prm, $tmpl {
 				if %prm<in-code> { %prm<contents> }
 				else { REPLACE-ON ~ %prm<contents> ~ REPLACE-OFF }
 			},
-            #| S< DISPLAY-TEXT >
-            #| Space characters to be preserved
+            # S< DISPLAY-TEXT >
+            # Space characters to be preserved
             markup-S => -> %prm, $tmpl {
                 $tmpl.globals.escape.( %prm<contents> )
                     .subst(/ \h\h /, '&nbsp;&nbsp;', :g)
                     .subst(/ \v /, '<br>', :g)
             },
-            #| T< DISPLAY-TEXT >
-            #| Terminal output (typically rendered fixed-width)
+            # T< DISPLAY-TEXT >
+            # Terminal output (typically rendered fixed-width)
             markup-T => -> %prm, $tmpl {
 				if %prm<in-code> { %prm<contents> }
 				else { TERMINAL-ON ~ %prm<contents> ~ TERMINAL-OFF }
 			},
-            #| U< DISPLAY-TEXT >
-            #| Unusual (typically rendered with underlining)
+            # U< DISPLAY-TEXT >
+            # Unusual (typically rendered with underlining)
             markup-U => -> %prm, $tmpl {
 				if %prm<in-code> { %prm<contents> }
 				else { UNDERLINE-ON ~ %prm<contents> ~ UNDERLINE-OFF }
 			},
-            #| V< DISPLAY-TEXT >
-            #| Verbatim (internal markup instructions ignored)
+            # V< DISPLAY-TEXT >
+            # Verbatim (internal markup instructions ignored)
             markup-V => -> %prm, $tmpl {
                 $tmpl.globals.escape.( %prm<contents> )
             },
-            #| W< DISPLAY-TEXT >
-            #| Weighty (typically rendered with small caps)
+            # W< DISPLAY-TEXT >
+            # Weighty (typically rendered with small caps)
             markup-W => -> %prm, $tmpl { WEIGHTY-ON ~ %prm<contents> ~ WEIGHTY-OFF },
-            #| Q< CITATION LIST >
-            #| Make into a superscript
+            # Q< CITATION LIST >
+            # Make into a superscript
             markup-Q => -> %prm, $tmpl { SUPERSCR-ON ~ %prm<contents> ~ SUPERSCR-OFF },
 
 
-            ##| Markup codes, optional display and meta data
+            ## Markup codes, optional display and meta data
 
-            #| A< DISPLAY-TEXT |  METADATA = ALIAS-NAME >
-            #| Alias to be replaced by contents of specified V<=alias> directive
-            markup-A => -> %prm, $tmpl { %prm<contents> },
-            #| E< DISPLAY-TEXT |  METADATA = HTML/UNICODE-ENTITIES >
-            #| Entity (HTML or Unicode) description ( E<entity1;entity2; multi,glyph;...> )
+            # A< DISPLAY-TEXT |  METADATA = ALIAS-NAME >
+            # Alias to be replaced by contents of specified V<=alias> directive
+            markup-A => -> %prm, $tmpl { 
+                my $c = %prm<contents>;
+                $c ~~ Positional
+                    ??
+                    [~] $c.grep( *.so ).map( {
+                        '<span class="enumeration-' ~ .field-type ~ '">' ~ $_ ~ '</span>'
+                    } )
+                    !! $c
+			},
+            # E< DISPLAY-TEXT |  METADATA = HTML/UNICODE-ENTITIES >
+            # Entity (HTML or Unicode) description ( E<entity1;entity2; multi,glyph;...> )
             markup-E => -> %prm, $tmpl { %prm<contents> },
-            #| F< DISPLAY-TEXT |  METADATA = LATEX-FORM >
-            #| Formula inline content ( F<ALT|LaTex notation> )
+            # F< DISPLAY-TEXT |  METADATA = LATEX-FORM >
+            # Formula inline content ( F<ALT|LaTex notation> )
             markup-F => -> %prm, $tmpl { CODE-ON ~ %prm<formula> ~ CODE-OFF },
-            #| L< DISPLAY-TEXT |  METADATA = TARGET-URI >
-            #| Link ( L<display text|destination URI> )
+            # L< DISPLAY-TEXT |  METADATA = TARGET-URI >
+            # Link ( L<display text|destination URI> )
             markup-L => -> %prm, $tmpl {
                 my $target = %prm<target>.trim.subst(/ '.*' /, ".%prm<output-format>", :g);
                 LINK-TEXT-ON ~ %prm<link-label> ~ LINK-TEXT-OFF ~
                 LINK-ON ~ $target ~ LINK-OFF
              },
-            #| P< DISPLAY-TEXT |  METADATA = REPLACEMENT-URI >
-            #| Placement link
+            # P< DISPLAY-TEXT |  METADATA = REPLACEMENT-URI >
+            # Placement link
             markup-P => -> %prm, $tmpl {
                 my $rv = PStr.new;
                 given %prm<content-type> {
@@ -587,31 +595,31 @@ class RakuDoc::To::Markdown {
                 }
             },
 
-            ##| Markup codes, mandatory display and meta data
-            #| D< DISPLAY-TEXT |  METADATA = SYNONYMS >
-            #| Definition inline ( D<term being defined|synonym1; synonym2> )
+            ## Markup codes, mandatory display and meta data
+            # D< DISPLAY-TEXT |  METADATA = SYNONYMS >
+            # Definition inline ( D<term being defined|synonym1; synonym2> )
             markup-D => -> %prm, $tmpl {  DEFN-TERM-ON ~ %prm<contents> ~ DEFN-TERM-OFF },
-            #| Δ< DISPLAY-TEXT |  METADATA = VERSION-ETC >
-            #| Delta note ( Δ<visible text|version; Notification text> )
+            # Δ< DISPLAY-TEXT |  METADATA = VERSION-ETC >
+            # Delta note ( Δ<visible text|version; Notification text> )
             markup-Δ => -> %prm, $tmpl {
                 DEVEL-TEXT-ON ~ %prm<contents> ~ DEVEL-TEXT-OFF ~
                 (%prm<note> ?? DEVEL-NOTE-ON ~ %prm<note> ~ DEVEL-NOTE-OFF !! '') ~
                 DEVEL-VERSION-ON ~ '[for ' ~ %prm<versions> ~ ']' ~ DEVEL-VERSION-OFF
             },
-            #| M< DISPLAY-TEXT |  METADATA = WHATEVER >
-            #| Markup extra ( M<display text|functionality;param,sub-type;...>)
+            # M< DISPLAY-TEXT |  METADATA = WHATEVER >
+            # Markup extra ( M<display text|functionality;param,sub-type;...>)
             markup-M => -> %prm, $tmpl {
 				if %prm<in-code> { %prm<contents> }
 				else { CODE-ON ~ %prm<contents> ~ CODE-OFF }
 			},
-            #| X< DISPLAY-TEXT |  METADATA = INDEX-ENTRY >
-            #| Index entry ( X<display text|entry,subentry;...>)
+            # X< DISPLAY-TEXT |  METADATA = INDEX-ENTRY >
+            # Index entry ( X<display text|entry,subentry;...>)
             markup-X => -> %prm, $tmpl {
                 qq[<span id="{ %prm<target> }">] ~
                 INDEXED-ON ~ %prm<contents> ~ INDEXED-OFF ~
                 '</span>'
             },
-            #| Unknown markup, render minimally
+            # Unknown markup, render minimally
             markup-bad => -> %prm, $tmpl { BAD-MARK-ON ~ $tmpl.globals.escape.( %prm<contents> ) ~ BAD-MARK-OFF },
         ); # END OF TEMPLATES (this comment is to simplify documentation generation)
     }

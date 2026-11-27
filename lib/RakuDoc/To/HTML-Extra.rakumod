@@ -41,7 +41,7 @@ class RakuDoc::To::HTML-Extra is RakuDoc::To::HTML {
     }
     method templates {
         %( # replace the template that governs where CSS and JS go
-            #| head-block, what goes in the head tab
+            # head-block, what goes in the head tab
             head-block => -> %prm, $tmpl {
                 my %g-data := $tmpl.globals.data;
                 # handle css first
@@ -66,7 +66,7 @@ class RakuDoc::To::HTML-Extra is RakuDoc::To::HTML {
                 }
                 HEAD
             },
-            #| download the Camelia favicon
+            # download the Camelia favicon
             favicon => -> %prm, $tmpl {
                 q[<link rel="icon" href="https://irclogs.raku.org/favicon.ico">]
             },
