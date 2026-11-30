@@ -44,7 +44,7 @@ method templates {
             </html>
             PAGE
         },
-        #| head-block, what goes in the head tab
+        # head-block, what goes in the head tab
         head-block => -> %prm, $tmpl {
             my %g-data := $tmpl.globals.data;
             # handle css first
@@ -73,7 +73,7 @@ method templates {
             }
             HEAD
         },
-        #| download the Camelia favicon
+        # download the Camelia favicon
         favicon => -> %prm, $tmpl {
             q[<link rel="icon" href="https://irclogs.raku.org/favicon.ico">]
         },
@@ -82,7 +82,7 @@ method templates {
            class="theme-light"
            style="scroll-padding-top:var(--bulma-navbar-height)"]
         },
-        #| the first section of body - site navigation, page navigation, search
+        # the first section of body - site navigation, page navigation, search
         top-of-page => -> %prm, $tmpl {
             qq:to/NAV/
             <nav class="navbar is-fixed-top raku-webs" role="navigation" aria-label="main navigation">
@@ -127,10 +127,10 @@ method templates {
                 </div>
             TOC
         },
-        #| Side bar to hold ToC and Index
-        #| The column itself is not visible when the display format is for tablets or larger. The column is created to move the main
-        #| content when contents toggle is checked. Actual content
-        #| is in a panel that floats on top of it
+        # Side bar to hold ToC and Index
+        # The column itself is not visible when the display format is for tablets or larger. The column is created to move the main
+        # content when contents toggle is checked. Actual content
+        # is in a panel that floats on top of it
         sidebar => -> %prm, $tmpl {
             Q:c:to/BLOCK/;
                 <div id="siteNavigation">
@@ -164,8 +164,8 @@ method templates {
                 </div>
             BLOCK
         },
-        #| Toc/Index floats below navbar except for mobile
-        #| This section disappears on a mobile
+        # Toc/Index floats below navbar except for mobile
+        # This section disappears on a mobile
         page-navigation => -> %prm, $tmpl {
             ( %prm<document-options><auto-toc>.not )
                 ?? '' !!
@@ -208,7 +208,7 @@ method templates {
             </div>
             SITENAV
         },
-        #| the main section of body
+        # the main section of body
         main-content => -> %prm, $tmpl {
             if %prm<source-data><rakudoc-config><direct-wrap><> =:= True
             { # no extra styling if direct-wrap exists and is true
@@ -259,7 +259,7 @@ method templates {
                 END
             }
         },
-        #| title and subtitle
+        # title and subtitle
         title-section => -> %prm, $tmpl {
             my $rv = q:to/TOP/;
                 <section class="section">
@@ -277,7 +277,7 @@ method templates {
                 </section>
                 END
         },
-        #| special template to render the toc list
+        # special template to render the toc list
         toc => -> %prm, $tmpl {
             if %prm<toc-list>:exists && %prm<toc-list>.elems {
                 PStr.new: qq[<div class="raku-webs toc">] ~
@@ -288,7 +288,7 @@ method templates {
                 PStr.new: ''
             }
         },
-        #| renders a single item in the index
+        # renders a single item in the index
         index-item => -> %prm, $tmpl {
             # expecting a level, and entry name, whether its in a heading, and
             # a list (possibly empty) of hashes with information for link(s)
@@ -303,7 +303,7 @@ method templates {
             });
             $rv ~= "\n</div>\n";
         },
-        #| special template to render the index data structure
+        # special template to render the index data structure
         index => -> %prm, $tmpl {
             my @inds = %prm<index-list>.grep({ .isa(Str) || .isa(PStr) });
             if @inds.elems {
@@ -313,7 +313,7 @@ method templates {
             }
             else { 'No indexed items' }
         },
-        #| the last section of body
+        # the last section of body
         footer => -> %prm, $tmpl {
             qq:to/FOOTER/;
             <footer class="footer main-footer">
@@ -334,7 +334,7 @@ method templates {
             </footer>
             FOOTER
         },
-        #| renders =head block
+        # renders =head block
         head => -> %prm, $tmpl {
             my $del = %prm<delta> // '';
             my $h = 'h' ~ (%prm<level> // '1');
@@ -352,7 +352,7 @@ method templates {
             PStr.new:
                     $id-target ~
                     ( $esc-cap ?? qq[[\n<div class="id-target" id="$esc-cap"></div>]] !! '') ~
-                    qq[[<$h id="$targ" class="$classes {'delta' if $del}">]] ~
+                    qq[[<$h id="$targ" class="$classes {'delta' if $del}"  data-fileline="{ %prm<fileline> }">]] ~
                     ($del if $del) ~
                     ($contents ?? (
                     qq|<a href="#">| ~
@@ -365,8 +365,6 @@ method templates {
             %prm<classes> = 'table is-striped is-bordered' ~ (%prm<classes>:exists ?? ' ' ~ %prm<classes> !! '');
             $tmpl.prev(%prm)
         },
-        #| Required for pre-rendered HTML
-        Html => -> %prm, $ { %prm<raw> },
     )
 }
 method js-text {

@@ -28,7 +28,11 @@ long_line_behaviour=1
 long_line_column=72
 
 [files]
-current_page=-1
+current_page=3
+FILE_NAME_0=0;Raku;0;EUTF-8;1;1;0;%2Fhome%2Frichard%2FSoftware%2FRakuast%2Frakuast-rakudoc-render%2Ftmp%2Fastify.raku;0;4
+FILE_NAME_1=686;None;0;EUTF-8;1;1;0;%2Fhome%2Frichard%2FSoftware%2FRakuast%2Frakuast-rakudoc-render%2Ftmp%2Ftest.rakudoc;0;4
+FILE_NAME_2=0;None;0;EUTF-8;1;1;0;%2Fhome%2Frichard%2FSoftware%2FRakuast%2Frakuast-rakudoc-render%2Ftmp%2Ftest.rakudoc.ast;0;4
+FILE_NAME_3=0;Raku;0;EUTF-8;1;1;0;%2Fhome%2Frichard%2FSoftware%2FRakuast%2Frakuast-rakudoc-render%2Flib%2FRakuDoc%2FRender.rakumod;0;4
 
 [VTE]
-last_dir=/home/richard
+last_dir=/home/richard/Software/Rakuast/rakuast-rakudoc-render/tmp

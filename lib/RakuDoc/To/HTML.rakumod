@@ -186,7 +186,7 @@ class RakuDoc::To::HTML {
                 } ) if %prm<numeration>;
                 PStr.new: qq:to/CODE/
                     { '<div class="delta">' ~ $del if $del }
-                    <div class="raku-code">
+                    <div class="raku-code" data-fileline="{ %prm<fileline> }">
                     <pre class="rakudoc">{ $tmpl<escape-code> }</pre>
                     <div class="code-caption">$caption\</div>
                     </div>
@@ -203,7 +203,7 @@ class RakuDoc::To::HTML {
                 } ) if %prm<numeration>;
                 PStr.new: qq:to/CODE/
                     { '<div class="delta">' ~ $del if $del }
-                    <div class="raku-input">
+                    <div class="raku-input" data-fileline="{ %prm<fileline> }">
                     <pre class="rakudoc">{ $tmpl<escape-code> }</pre>
                     <div class="input-caption">$caption\</div>
                     </div>
@@ -220,7 +220,7 @@ class RakuDoc::To::HTML {
                 } ) if %prm<numeration>;
                 PStr.new: qq:to/CODE/
                     { '<div class="delta">' ~ $del if $del }
-                    <div class="raku-output">
+                    <div class="raku-output" data-fileline="{ %prm<fileline> }">
                     <pre class="rakudoc">{ $tmpl<escape-code> }</pre>
                     <div class="output-caption">$caption\</div>
                     </div>
@@ -244,7 +244,7 @@ class RakuDoc::To::HTML {
                         !! '';
                 PStr.new: ('<div class="delta">' ~ $del if $del) ~
                     $id-target ~
-                    qq[<div class="formula" id="{ $tmpl.globals.escape.($targ) }">] ~
+                    qq[<div class="formula" id="{ $tmpl.globals.escape.($targ) }" data-fileline="{ %prm<fileline> }">] ~
                     ( %prm<alt> ?? %prm<alt> !! %prm<formula> ) ~
                     q[<div class="formula-caption">] ~
                     $caption ~
@@ -270,7 +270,7 @@ class RakuDoc::To::HTML {
                 PStr.new:
                     $id-target ~
                     ( $esc-cap ?? qq[[\n<div class="id-target" id="$esc-cap"></div>]] !! '') ~
-                    qq[[<$h id="$targ" class="$classes {'delta' if $del}">]] ~
+                    qq[[<$h id="$targ" class="$classes {'delta' if $del}" data-fileline="{ %prm<fileline> }">]] ~
                     ($del if $del) ~
                     ($contents ?? (
                     qq[[<a href="#" title="go to top of document">]] ~
@@ -353,7 +353,8 @@ class RakuDoc::To::HTML {
             # renders =nested block
             nested => -> %prm, $tmpl {
                 PStr.new:
-                    '<div class="nested"' ~
+                    '<div class="nested"'  ~ 
+                    'data-fileline="' ~ %prm<fileline> ~ '"' ~
                     (%prm<target> ?? ' id="' ~ %prm<target> ~ '"' !! '') ~
                     '>' ~
                         ( %prm<numeration>
@@ -376,6 +377,7 @@ class RakuDoc::To::HTML {
                 my PStr $rv .= new: ('<div class="delta">' ~ $del if $del) ~
                     "\n" ~
                     ( $extended-para ?? '<div class="extended-para"' !! '<p' ) ~
+                    ( ' data-fileline="' ~ %prm<fileline> ~ '"' if %prm<fileline>) ~
                     (' id="' ~ %prm<id> ~ '"' if %prm<id>) ~
                     (' class="' ~ %prm<in-type> ~ '"' if %prm<in-type>) ~
                     '>' ~
@@ -438,7 +440,7 @@ class RakuDoc::To::HTML {
             semantic => -> %prm, $tmpl {
                 my $head = $tmpl('head', %(
                     :contents( %prm<caption> ),
-                    |(%prm<id target delta numeration level>:p)));
+                    |(%prm<id target delta numeration level fileline>:p)));
                 ( $head unless %prm<hidden> ) ~
                 %prm<contents> ~ "\n\n"
             },
@@ -457,7 +459,7 @@ class RakuDoc::To::HTML {
                     !! %prm<caption> ;
                 my $rv = PStr.new: ('<div class="delta">' ~ $del if $del);
                 $rv ~= qq[<div id="{%prm<target> // 'default-table'}" class="rakudoc-table$align-table">\n];
-                $rv ~= '<table class="' ~ $classes ~ '">';
+                $rv ~= '<table class="' ~ $classes ~ '" data-fileline="' ~ %prm<fileline> ~ '">';
                 if %prm<procedural> {
                     $rv ~= '<tbody class="procedural">';
                     for %prm<grid>.list -> @row {
@@ -501,7 +503,7 @@ class RakuDoc::To::HTML {
             # renders any unknown block minimally
             unknown => -> %prm, $tmpl {
                 my $contents = qq[UNKNOWN { %prm<type> }];
-                my $head = $tmpl('head', %( :$contents, |(%prm<id level target caption delta>:p)) );
+                my $head = $tmpl('head', %( :$contents, |(%prm<id level target caption delta fileline>:p)) );
                 PStr.new: $head ~ $tmpl.globals.escape.(%prm<contents>)
                         .subst(/ \h\h /, '&nbsp;&nbsp;', :g)
                         .subst(/ \v /, '<br>', :g) ~
@@ -846,6 +848,8 @@ class RakuDoc::To::HTML {
                 </div>
                 FOOTER
             },
+            # Required for pre-rendered HTML
+            Html => -> %prm, $ { %prm<raw> },
         ); # END OF TEMPLATES (this comment is to simplify documentation generation)
     }
 }

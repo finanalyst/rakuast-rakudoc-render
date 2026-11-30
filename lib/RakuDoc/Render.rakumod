@@ -387,6 +387,9 @@ class RakuDoc::Processor {
             ~ ( ' [directive]' if $ast.directive )
             ~ ( ' [extended]' unless $ast.for or $ast.abbreviated or $ast.directive )
             if $.debug (cont) BlockType;
+        # get fileline
+        my $fileline = $ast.fileline.subst(/ ^ .+ \: /, '');
+        $prs.last-fileline = $fileline;
         # create config
         my %config = $.merged-config( $ast, "$type$level" );
 
@@ -399,7 +402,7 @@ class RakuDoc::Processor {
             # unless explicitly continued or not continued
             if $type ~~ <alias begin end for place config finish row column counter document>.any {
                 $prs.warnings.push: qq:to/WARN/;
-                'num' may not be prefixed to directive ｢$type｣.
+                'num' may not be prefixed to directive ｢$type｣ at line $fileline
                 WARN
             }
             else {
@@ -418,7 +421,7 @@ class RakuDoc::Processor {
 
             # =alias
             # Define a RakuDoc macro, scoped to the current block
-            when 'alias' { $.manage-alias( $ast ) }
+            when 'alias' { $.manage-alias( $ast, $fileline ) }
             # =config
             # Block scope modifications to a block or markup instruction
             when 'config' { $.manage-config($ast) }
@@ -437,14 +440,14 @@ class RakuDoc::Processor {
             # In this renderer they are handled inside the Table routine, and are illegal outside it
             when <cell column row>.any {
                 $prs.warnings.push: qq:to/WARN/;
-                The directive ｢{ $ast.DEPARSE }｣ may not exist outside a 'table' block.
+                The directive ｢{ $ast.DEPARSE }｣ may not exist outside a 'table' block. At line $fileline
                 WARN
             }
             # =implicit code created by indenting, and is not generated as a block with begin / end
             # but by specification is treated as code
             when 'implicit-code' {
                 $!scoped-data.counter-tracker.process-counter( 'code', 1, :%config );
-                $.gen-codeish( $ast, %config, 'code', 1, False )
+                $.gen-codeish( $ast, %config, 'code', 1, False, $fileline )
             }
             # All blocks that are not directive or rakudoc pod nested or section need to manage counters
             when <alias begin end for place config finish
@@ -465,40 +468,40 @@ class RakuDoc::Processor {
             # =output
             # Pre-formatted sample output
             when any(<code input output>) {
-                $.gen-codeish( $ast, %config, $type, $level, $numerate )
+                $.gen-codeish( $ast, %config, $type, $level, $numerate, $fileline )
             }
             when 'nested' {
-                $.gen-nested( $ast, %config, $type, $level, $numerate )
+                $.gen-nested( $ast, %config, $type, $level, $numerate, $fileline )
             }
             when 'para' {
-                $.gen-paraish( $ast, %config, $type, $level, $numerate )
+                $.gen-paraish( $ast, %config, $type, $level, $numerate, $fileline )
             }
             # =comment
             # Content to be ignored by all renderers
             when any(<comment ignore>) { '' }
             # =formula
             # Render content as LaTex formula
-            when 'formula' { $.gen-formula($ast, %config, $type, $level, $numerate) }
+            when 'formula' { $.gen-formula($ast, %config, $type, $level, $numerate, $fileline) }
             # =head
             # First-level heading
             # =headN
             # Nth-level heading
-            when 'head' { $.gen-head($ast, %config, $type, $level, $numerate) }
+            when 'head' { $.gen-head($ast, %config, $type, $level, $numerate, $fileline) }
             # =item
             # First-level list item
             # =itemN
             # Nth-level list item
-            when 'item' { $.gen-item($ast, %config, $type, $level, $numerate) }
+            when 'item' { $.gen-item($ast, %config, $type, $level, $numerate, $fileline) }
             # =defn
             # Definition of a term
-            when 'defn' { $.gen-defn($ast, %config, $type, $level, $numerate) }
-            when 'place' { $.gen-place($ast, %config, $type, $level) }
+            when 'defn' { $.gen-defn($ast, %config, $type, $level, $numerate, $fileline) }
+            when 'place' { $.gen-place($ast, %config, $type, $level, $fileline) }
             # =citation
-            when 'citation' { $.gen-citation($ast, %config, $type, $level, $numerate) }
+            when 'citation' { $.gen-citation($ast, %config, $type, $level, $numerate, $fileline) }
             # =rakudoc
             # No "ambient" blocks inside
             # could be called if P<> embeds a RakuDoc file
-            when 'rakudoc' | 'pod' { $.gen-rakudoc($ast, %config, $type, $level, $numerate) }
+            when 'rakudoc' | 'pod' { $.gen-rakudoc($ast, %config, $type, $level, $numerate, $fileline) }
             # =pod
             # Legacy version of rakudoc
 #           when 'pod' { '' } # when rakudoc differs from pod
@@ -507,14 +510,14 @@ class RakuDoc::Processor {
             # section does not have its own output, so numsection has no meaning
             when 'section' {
                 $!scoped-data.start-scope( :starter($_) ); # title will be a Block number
-                $.gen-section($ast, %config, $type, $level, $numerate);
+                $.gen-section($ast, %config, $type, $level, $numerate, $fileline);
                 $!scoped-data.end-scope;
             }
             # =table
             # Visual or procedural table
             when 'table' { #toc
                 $!scoped-data.start-scope( :starter($_) ); # title will be a Block number
-                $.gen-table($ast, %config, $type, $level, $numerate);
+                $.gen-table($ast, %config, $type, $level, $numerate, $fileline);
                 $!scoped-data.end-scope;
             }
             # Semantic blocks (SYNOPSIS, TITLE, etc.)
@@ -522,7 +525,7 @@ class RakuDoc::Processor {
                 # in RakuDoc v2 a Semantic block must have all uppercase letters
                 $!scoped-data.start-scope( :starter('semantic') );
                 $!scoped-data.last-title( $_ );
-                $.gen-semantics($ast, %config, $type, $level, $numerate);
+                $.gen-semantics($ast, %config, $type, $level, $numerate, $fileline);
                 $!scoped-data.end-scope;
             }
             # CustomName
@@ -531,10 +534,10 @@ class RakuDoc::Processor {
                 # in RakuDoc v2 a custom block must have mix of uppercase and lowercase letters
                 $!scoped-data.start-scope( :starter($_) );
                 $!scoped-data.last-title( $_ );
-                $.gen-custom($ast, %config, $type, $level, $numerate);
+                $.gen-custom($ast, %config, $type, $level, $numerate, $fileline);
                 $!scoped-data.end-scope;
             }
-            default { $.gen-unknown-builtin($ast, %config, $type, $level, $numerate) }
+            default { $.gen-unknown-builtin($ast, %config, $type, $level, $numerate, $fileline) }
         }
     }
     # helper function to define Custom block
@@ -543,7 +546,7 @@ class RakuDoc::Processor {
     # RakuDoc declarator block
     multi method handle(RakuAST::Doc::DeclaratorTarget:D $ast) {
         $*prs.warnings.push: qq:to/WARN/;
-            ｢{ $ast.DEPARSE }｣ is a declarator block and not rendered for text-based output formats.
+            ｢{ $ast.DEPARSE }｣ is a declarator block and not rendered for text-based output formats. At { $ast.fileline }
             WARN
     }
     my @format-codes = <B H I J K R T U O W>;
@@ -1051,7 +1054,7 @@ class RakuDoc::Processor {
 
     #| generic code for code, input, output blocks
     #| No ToC content is added unless overridden by toc/caption/headlevel
-    method gen-codeish( $ast, %config, $type, $level, $numerate, :$implied = False ) {
+    method gen-codeish( $ast, %config, $type, $level, $numerate, $fileline, :$implied = False ) {
         my PStr $contents .= new;
         # item & para counters need to be triggered when implied by Str within Extended Blocks
         $!scoped-data.start-scope(:starter($type), :verbatim );
@@ -1084,29 +1087,29 @@ class RakuDoc::Processor {
         $prs.body ~= $.complete-item-list;
         $prs.body ~= $.complete-defn-list;
         $prs.body ~= %!templates{ $type }(
-            %( :$contents, :$numeration, :$caption, %config)
+            %( :$contents, :$numeration, :$caption, :$fileline, %config)
         );
         $!scoped-data.end-scope;
         # This feels a bit hacky
         # Basically a whole block scope seems too much to handle the inside of a codeish block
         $!scoped-data.counter-tracker.save-enumeration( $type, $level, $last-numeration ) if $numerate;
-        self.manage-numalias($type, $level, $contents, $caption, %config);
+        self.manage-numalias($type, $level, $contents, $caption, $fileline, %config);
     }
     #| nested is a container block; $level, num prefix and counters are ignored
     #| toc and caption are also ignored
-    method gen-nested( $ast, %config, $type, $level, $numerate, :$implied = False ) {
+    method gen-nested( $ast, %config, $type, $level, $numerate, $fileline, :$implied = False ) {
         my $prs := $*prs;
         $prs.body ~= $.complete-item-list ~ $.complete-defn-list;
         my PStr $contents .= new;
         $contents ~= $.contents($ast, $type )  ~ $.complete-item-list ~ $.complete-defn-list;
         $prs.body ~= %!templates{ $type }(
-            %( :$contents, %config)
+            %( :$contents, :$fileline, %config)
         );
     }
     #| code for para and implied para from container blocks
     #| No ToC content is added unless overridden by toc/caption/headlevel
     #| The para counter is triggered by the caller of this method
-    method gen-paraish( $ast, %config, $type, $level, $numerate, :$in-type = ''  ) {
+    method gen-paraish( $ast, %config, $type, $level, $numerate, $fileline, :$in-type = ''  ) {
         my PStr $contents .= new;
         $!scoped-data.in-para = True;
         my @extension = ();
@@ -1127,17 +1130,17 @@ class RakuDoc::Processor {
         %config<id> //= $.name-id($caption);
         self.help-toc(%config<toc>, $prs, $caption, %config<id>, ( %config<headlevel> // $level), $numeration);
         $prs.body ~= %!templates{ $type }(
-            %( :@extension, :$contents, :$numeration, :$caption, %config)
+            %( :@extension, :$contents, :$numeration, :$caption, :$fileline, %config)
         );
         $!scoped-data.in-para = False;
-        self.manage-numalias($type, $level, $contents, $caption, %config);
+        self.manage-numalias($type, $level, $contents, $caption, $fileline, %config);
     }
     #| A header adds contents at given level to ToC, unless overridden by toc/headlevel/caption
     #| toc and caption can be set by a config directive,
     #| headlevel cannot because it should be set by the head level itself
     #| The id option may be used to create a target
     #| An automatic target is also created from the contents
-    method gen-head($ast, %config, $type, $level, $numerate ) {
+    method gen-head($ast, %config, $type, $level, $numerate, $fileline ) {
         # stringify ast for internal use
         # set up data for embedded markup in header, eg., X
         my $textified = textify-head($ast);
@@ -1168,20 +1171,20 @@ class RakuDoc::Processor {
                 $!register.add-payload(:payload($contents), :id( $id ) );
             }
             else {
-                $prs.warnings.push("Attempt to register already existing id ｢$_｣ as new target in heading ｢$contents｣")
+                $prs.warnings.push("Attempt to register already existing id ｢$_｣ as new target in heading ｢$contents｣.  At line $fileline")
             }
         }
         else { $id = '' }
         self.help-toc((%config<toc> // 'head'), $prs, $caption, $target, (%config<headlevel> // $level), $numeration);
         $prs.body ~= %!templates{'head'}(
-            %( :$numeration, :$level, :$target, :$contents, :$caption, :$id, %config )
+            %( :$numeration, :$level, :$target, :$contents, :$caption, :$fileline, :$id, %config )
         );
-        self.manage-numalias($type, $level, $contents, $caption, %config);
+        self.manage-numalias($type, $level, $contents, $caption, $fileline, %config);
         $!scoped-data.in-head = '';
     }
     #| Content is passed verbatim to template as formula
     #| An alt text is also generated
-    method gen-formula($ast, %config, $type, $level, $numerate) {
+    method gen-formula($ast, %config, $type, $level, $numerate, $fileline) {
         my $raw = $ast.paragraphs.Str.join.trim;
         # create a raw version for other formula renderers
         my $prs := $*prs;
@@ -1198,17 +1201,17 @@ class RakuDoc::Processor {
                 $id = self.register-target( $_ );
             }
             else {
-                $prs.warnings.push("Attempt to register already existing id ｢$_｣ as new target in heading ｢$alt｣")
+                $prs.warnings.push("Attempt to register already existing id ｢$_｣ as new target in heading ｢$alt｣.  At line $fileline.")
             }
         }
-        self.manage-numalias($type, $level, '', $caption, %config);
+        self.manage-numalias($type, $level, '', $caption, $fileline, %config);
         self.help-toc(%config<toc>, $prs, $caption, $target, (%config<headlevel> // $level), $numeration);
-        $prs.body ~= %!templates<formula>(%(:$raw, :$formula, :$alt, :$target, :$caption, :$level, :$numeration, :$id, %config ) )
+        $prs.body ~= %!templates<formula>(%(:$raw, :$formula, :$alt, :$target, :$caption, :$level, :$numeration, :$fileline, :$id, %config ) )
     }
     #| generates a single item and adds it to the item structure
     #| nothing is added to the .body string
     #| bullet strategy can be left to template, with bullet in %config
-    method gen-item($ast, %config, $type, $level, $numerate) {
+    method gen-item($ast, %config, $type, $level, $numerate, $fileline) {
         $!scoped-data.in-item = True;
         my PStr $contents .= new;
         my @extension = ();
@@ -1226,9 +1229,9 @@ class RakuDoc::Processor {
         my $numeration = $numerate ?? self.help-numerate($type, $level, $contents, %config) !! ();
         my $caption = %config<caption> ?? ( %config<caption>:delete ) !! ''; # no caption by default
         $*prs.items.push: %!templates<item>(
-            %( :@extension, :$level, :$contents, :$numeration, :$caption, %config )
+            %( :@extension, :$level, :$contents, :$numeration, :$caption, :$fileline, %config )
         );
-        self.manage-numalias($type, $level, $contents, $caption, %config);
+        self.manage-numalias($type, $level, $contents, $caption, $fileline, %config);
     }
     #| generates a single definition and adds it to the defn structure
     #| unlike item, a defn:
@@ -1237,7 +1240,7 @@ class RakuDoc::Processor {
     #| - needs a target for links, and text for popup
     #| - is PCell-stored allowing for defn to be redefined
     #| like items nothing is added to the .body string until next non-defn
-    method gen-defn($ast, %config, $type, $level, $numerate) {
+    method gen-defn($ast, %config, $type, $level, $numerate, $fileline) {
         my $term;
         my PStr $contents .= new;
         my @extension = ();
@@ -1252,29 +1255,29 @@ class RakuDoc::Processor {
             $*prs.body ~= $string;
             $*prs.warnings.push(
                 "Invalid definition: ｢$string｣"
-                ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣.");
+                ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣.  At line $fileline.");
             return
         }
         my $target = $.name-id("defn_$term");
         my $prs := $*prs;
         my $numeration = $numerate ?? self.help-numerate($type, $level, $term, %config) !! ();
         my $defn-expansion = %!templates<defn>(
-            %( :@extension, :$term, :$target, :$contents, :$numeration, %config )
+            %( :@extension, :$term, :$target, :$contents, :$numeration, :$fileline, %config )
         );
         $prs.defns.push: $defn-expansion; # for the defn list to be rendered
         $prs.warnings.push(
             "Definition ｢$term｣ has been redefined"
-            ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣.")
+            ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣.  At line $fileline.")
             if $prs.definitions{ $term }:exists and %config<error>;
         $prs.definitions{ $term } = $defn-expansion, $target;
         # define for previously referenced
         $!register.add-payload(:payload($defn-expansion), :id($term));
         $!register.add-payload(:payload($target), :id($term ~ '_target'));
-        self.manage-numalias($type, $level, $contents, '', %config); #no caption
+        self.manage-numalias($type, $level, $contents, '', $fileline, %config); #no caption
     }
     #| A place block adds Place at level 1 to ToC unless toc/headlevel/caption set
     #| The contents of Place is a URI that is generated and then rendered with place template
-    method gen-place($ast, %config, $type, $level) {
+    method gen-place($ast, %config, $type, $level, $fileline) {
         my $uri = %config<uri>;
         %config<caption> = $.option-contents( %config<caption> ) if %config<caption>;
         my $prs := $*prs;
@@ -1294,11 +1297,11 @@ class RakuDoc::Processor {
                 %config<id> = self.register-target( $_ )
             }
             else {
-                $prs.warnings.push("Attempt to register already existing id ｢$_｣ as new target in heading ｢$caption｣")
+                $prs.warnings.push("Attempt to register already existing id ｢$_｣ as new target in heading ｢$caption｣. At line $fileline.")
             }
         }
         self.help-toc(%config<toc>, $prs, $caption, $target, (%config<headlevel> // $level), () );
-        $.make-placement(:$uri, :$caption, :%config, :template<place>, :level(%config<headlevel> // $level));
+        $.make-placement(:$uri, :$caption, :$fileline, :%config, :template<place>, :level(%config<headlevel> // $level));
     }
     constant %IMAGE-EXTENSION-TYPES = %(
         png  => 'image/png',
@@ -1517,17 +1520,17 @@ class RakuDoc::Processor {
     #| Config data associated with block is provided to overall process state
     #| If a rakudoc file is embedded via place, then another rakudoc block
     #| will be called.
-    method gen-rakudoc($ast, %config, $type, $level, $numerate) {
+    method gen-rakudoc($ast, %config, $type, $level, $numerate, $fileline) {
         $!current.source-data<rakudoc-config> = %config;
         my $contents = self.contents($ast, $type);
         # render any tailing lists
         $contents ~= $.complete-item-list ~ $.complete-defn-list;
-        $*prs.body ~= %!templates<rakudoc>( %( :$contents, %config ) );
+        $*prs.body ~= %!templates<rakudoc>( %( :$contents, :$fileline, %config ) );
     }
     #| A section is invisible to ToC, but is used by scoping
     #| Some output formats may want to handle section, so
     #| embedded RakuDoc are rendered and contents rendered by section template
-    method gen-section($ast, %config, $type, $level, $numerate) {
+    method gen-section($ast, %config, $type, $level, $numerate, $fileline) {
         my $contents = $.contents($ast, $type);
         # render any tailing lists
         $contents ~= $.complete-item-list ~ $.complete-defn-list;
@@ -1540,7 +1543,7 @@ class RakuDoc::Processor {
             else {
                 $*prs.warnings.push(
                     "Attempt to register already existing id ｢$_｣ as new target in ｢section｣"
-                    ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣.")
+                    ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣.  At line $fileline.")
             }
         }
         $*prs.body ~= %!templates<section>( %( :$contents, :$id, %config ) );
@@ -1549,7 +1552,7 @@ class RakuDoc::Processor {
     #| Method can obtain data from body, URL or local file
     #| converts data to id->cls-object where cls-object is in form that citeproc can process
     #| stores in $!current.citations< categories %data<id> >
-    method gen-citation($ast, %config, $type, $level, $numerate) {
+    method gen-citation($ast, %config, $type, $level, $numerate, $fileline) {
         my $content = $ast.paragraphs.Str.join.trim;
         my %citations := $!current.citations;
         my @warnings := $*prs.warnings;
@@ -1608,7 +1611,7 @@ class RakuDoc::Processor {
     }
     #| Table has two forms of content: procedural / visual
     #| can take all standard options
-    multi method gen-table($ast, %config, $type, $level, $numerate) {
+    multi method gen-table($ast, %config, $type, $level, $numerate, $fileline) {
         %config<caption> = $.option-contents( %config<caption> ) if %config<caption>;
         # help-numerate needs caption in config
         my $prs := $*prs;
@@ -1622,10 +1625,10 @@ class RakuDoc::Processor {
                 $id = self.register-target( $_ );
             }
             else {
-                $prs.warnings.push("Attempt to register already existing id ｢$_｣ as new target in heading ｢$caption｣")
+                $prs.warnings.push("Attempt to register already existing id ｢$_｣ as new target in heading ｢$caption｣.  At line $fileline.")
             }
         }
-        self.manage-numalias($type, $level, '', $caption, %config);
+        self.manage-numalias($type, $level, '', $caption, $fileline, %config);
         self.help-toc(%config<toc>, $prs, $caption, $target, (%config<headlevel> // $level), $numeration);
         my Bool $procedural = $ast.visual-table.not;
         my @grid;
@@ -1679,7 +1682,7 @@ class RakuDoc::Processor {
             for $ast.paragraphs -> $grid-instruction {
                 unless $grid-instruction.^can('type') {
                     $prs.body ~= $ast.Str;
-                    $prs.warnings.push("｢{$grid-instruction.Str}｣ is illegal as an immediate child of a =table");
+                    $prs.warnings.push("｢{$grid-instruction.Str}｣ is illegal as an immediate child of a =table.  At line $fileline.");
                     return
                 }
                 next if $grid-instruction.type eq 'comment';
@@ -1739,7 +1742,7 @@ class RakuDoc::Processor {
                     }
                     default { # only =cell =row =column allowed after a =grid
                         $prs.body ~= $ast.Str;
-                        $prs.warnings.push("｢{$grid-instruction.DEPARSE}｣ is illegal as an immediate child of a =table");
+                        $prs.warnings.push("｢{$grid-instruction.DEPARSE}｣ is illegal as an immediate child of a =table.  At line $fileline.");
                         return
                     }
                 }
@@ -1753,7 +1756,7 @@ class RakuDoc::Processor {
                 next if $row ~~ Str; # rows as strings are row/header separators
                 unless $row ~~ RakuAST::Doc::LegacyRow {
                     $prs.body ~= $ast.DEPARSE;
-                    $prs.warnings.push("｢{$row.Str}｣ is illegal as an immediate child of a =table");
+                    $prs.warnings.push("｢{$row.Str}｣ is illegal as an immediate child of a =table.  At line $fileline.");
                     return
                 }
                 my @this-row;
@@ -1772,28 +1775,28 @@ class RakuDoc::Processor {
             }
         }
         $prs.body ~= %!templates<table>.( %(
-            :$numeration, :$procedural, :$caption, :$id, :$target, :$level,
+            :$numeration, :$procedural, :$caption, :$id, :$target, :$level, :$fileline,
             :$header-rows, :@headers, :@rows, :@grid,
             %config ) );
     }
     #| A lower case block generates a warning
     #| DEPARSED Str is rendered with 'unknown' template
     #| Nothing added to ToC
-    method gen-unknown-builtin($ast, %config, $type, $level, $numerate) {
+    method gen-unknown-builtin($ast, %config, $type, $level, $numerate, $fileline) {
         my $contents = $ast.DEPARSE;
         my $prs := $*prs;
         if $type ~~ @built-in.any { # a known built-in, but to get here the block is unimplemented
             $prs.warnings.push(
                 "｢$type｣ is a valid, but unimplemented builtin block"
-                ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣.")
+                ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣.  At line $fileline.")
         }
         else { # not known so create another warning
             $prs.warnings.push(
                 "｢$type｣ is not a valid builtin block, is it a misspelt Custom block?"
-                ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣."
+                ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣.  At line $fileline."
                 )
         }
-        $prs.body ~= %!templates<unknown>( %( :$contents, :$type, :$level ) )
+        $prs.body ~= %!templates<unknown>( %( :$contents, :$fileline, :$type, :$level ) )
     }
     #| Semantic blocks defined by spelling
     #| embedded content is rendered and passed to template as contents
@@ -1802,7 +1805,7 @@ class RakuDoc::Processor {
     #| Unless :hidden, Block name is added to ToC at level 1, unless overriden by toc/caption/headlevel
     #| TITLE & SUBTITLE by default :hidden is True and added to $*prs separately
     #| All other SEMANTIC blocks are :!hidden by default
-    method gen-semantics($ast, %config, $type, $level, $numerate) {
+    method gen-semantics($ast, %config, $type, $level, $numerate, $fileline) {
         $!scoped-data.last-title( $type );
         # treat all semantic blocks as a heading level 1 unless otherwise specified
         my $hidden;
@@ -1828,10 +1831,10 @@ class RakuDoc::Processor {
                 my $target = $!current.title-target = $.name-id( $contents.Str);
                 # allows for TITLE to have its own template
                 if %!templates<TITLE>:exists {
-                    $rv = %!templates<TITLE>( %( :$level, :$contents, :$caption, :$target, :$numeration, %config ) )
+                    $rv = %!templates<TITLE>( %( :$level, :$contents, :$fileline, :$caption, :$target, :$numeration, %config ) )
                 }
                 else {
-                    $rv = %!templates<semantic>( %( :$level, :$contents, :$caption, :$target, :$hidden, :$numeration, %config ) )
+                    $rv = %!templates<semantic>( %( :$level, :$contents, :$fileline, :$caption, :$target, :$hidden, :$numeration, %config ) )
                 }
             }
             when 'SUBTITLE' {
@@ -1840,10 +1843,10 @@ class RakuDoc::Processor {
                 $!current.subtitle = $contents.Str;
                 my $target = $.name-id($contents.Str);
                 if %!templates<SUBTITLE>:exists {
-                    $rv = %!templates<SUBTITLE>( %( :$level, :$contents, :$caption, :$target, :$hidden, :$numeration, %config ) )
+                    $rv = %!templates<SUBTITLE>( %( :$level, :$contents, :$fileline, :$caption, :$target, :$hidden, :$numeration, %config ) )
                 }
                 else {
-                    $rv = %!templates<semantic>( %( :$level, :$contents, :$caption, :$target, :$hidden, :$numeration, %config ) )
+                    $rv = %!templates<semantic>( %( :$level, :$contents, :$fileline, :$caption, :$target, :$hidden, :$numeration, %config ) )
                 }
             }
             default {
@@ -1861,12 +1864,12 @@ class RakuDoc::Processor {
                     else {
                         $prs.warnings.push(
                             "Attempt to register already existing id ｢$_｣ as new target in ｢$type｣"
-                            ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣."
+                            ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣.  At line $fileline."
                             )
                     }
                 }
                 $rv = %!templates{$template}(
-                    %( :$level, :$caption, :$hidden, :$target, :$contents, :$id, :$numeration, %config )
+                    %( :$level, :$caption, :$hidden, :$target, :$contents, :$fileline, :$id, :$numeration, %config )
                 );
                 self.help-toc((%config<toc> // 'head'), $prs, $caption, $target, (%config<headlevel> // $level), $numeration)
                     unless $hidden;
@@ -1874,10 +1877,10 @@ class RakuDoc::Processor {
         }
         $prs.semantics{ $type } = [] unless $prs.semantics{ $type }:exists;
         $prs.semantics{ $type }.push: $rv;
-        self.manage-numalias($type, $level, $contents, $caption, %config);
+        self.manage-numalias($type, $level, $contents, $caption, $fileline, %config);
         $prs.body ~= $rv unless $hidden;
     }
-    method gen-custom($ast, %config, $type, $level, $numerate) {
+    method gen-custom($ast, %config, $type, $level, $numerate, $fileline) {
         # Custom blocks are defined by their spelling
         # - the block name is added to ToC at level 1 unless changed by toc/caption/headlevel
         # If a template exists with the block name
@@ -1901,7 +1904,7 @@ class RakuDoc::Processor {
             else {
                 $prs.warnings.push(
                     "Attempt to register already existing id ｢$_｣ as new target in ｢$type｣"
-                    ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣."
+                    ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣.  At line $fileline."
                 )
             }
         }
@@ -1911,18 +1914,18 @@ class RakuDoc::Processor {
         $contents ~= $.complete-item-list ~ $.complete-defn-list;
         if %!templates{ $type }:exists {
             my $raw = $ast.paragraphs.Str.join;
-            $prs.body ~= %!templates{ $type }( %( :$contents, :$raw, :$level, :$target, :$caption, :$id, :$numeration, %config ) )
+            $prs.body ~= %!templates{ $type }( %( :$contents, :$fileline, :$raw, :$level, :$target, :$caption, :$id, :$numeration, %config ) )
         }
         else {
             my $contents = $ast.DEPARSE;
             $contents = %config<alt> if %config<alt>:exists;
             $prs.warnings.push(
                     "No template exists for custom block ｢$type｣. It has been rendered as unknown"
-                    ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣."
+                    ~ " in block ｢{ $!scoped-data.last-starter }｣ with heading ｢{ $!scoped-data.last-title }｣.  At line $fileline."
                     );
-            $prs.body ~= %!templates<unknown>(%( :$contents, :$type, :$target, :$caption, :$numeration, :$level))
+            $prs.body ~= %!templates<unknown>(%( :$contents, :$fileline, :$type, :$target, :$caption, :$numeration, :$level))
         }
-        self.manage-numalias($type, $level, $contents, $caption, %config);
+        self.manage-numalias($type, $level, $contents, $caption, $fileline, %config);
     }
     # directive type methods
     method manage-config($ast) {
@@ -1942,7 +1945,7 @@ class RakuDoc::Processor {
             $!current.document-options{$k} = $v
         }
     }
-    method manage-alias($ast) {
+    method manage-alias($ast, $fileline) {
         my %config = $ast.resolved-config;
         my $prs := $*prs;
         if $ast.paragraphs.elems >= 2 {
@@ -1958,7 +1961,7 @@ class RakuDoc::Processor {
             CALLERS::<$*prs> += $prs;
         }
         else {
-            $prs.warnings.push("Invalid alias ｢{ $ast.Str }｣")
+            $prs.warnings.push("Invalid alias ｢{ $ast.Str }｣.  At line $fileline.")
         }
     }
     # helper methods
@@ -1987,7 +1990,7 @@ class RakuDoc::Processor {
         $numeration
     }
      # handle numalias
-    method manage-numalias($type, $level, $contents, $caption, %config) {
+    method manage-numalias($type, $level, $contents, $caption, $fileline, %config) {
         return unless %config<numalias>:exists;
         if %config<numalias>.Str ~~ /
         ^ $<disp> = (.+?) '|' $<tag> = (.+?) $
@@ -2016,7 +2019,7 @@ class RakuDoc::Processor {
                         $expansion = $counter.numform(:form( ~$/<disp>), :$caption, :$contents, :$type)
                     }
                     else {
-                        $*prs.warnings.push: "Mal-formed config declaration of numalias ｢$c-disp｣"
+                        $*prs.warnings.push: "Mal-formed config declaration of numalias ｢$c-disp｣.  At line $fileline."
                     }
                 }
                 else { # process as default when a TAG is set but disp is blank str, so over-riding any config
@@ -2028,7 +2031,7 @@ class RakuDoc::Processor {
             }
         }
         else {
-            $*prs.warnings.push: "Mal-formed numalias ｢{ %config<numalias> }｣"
+            $*prs.warnings.push: "Mal-formed numalias ｢{ %config<numalias> }｣.  At line $fileline."
         }
     }
     method help-toc($toc,$prs, $caption, $target, $level, $numeration) {
@@ -2276,6 +2279,8 @@ class RakuDoc::Processor {
     #| incorporated using the template of the block calling content
     #| when scope is rakudoc, pod, section or Semantic, strings are considered paragraphs
     method contents( $ast, $from ) {
+        # retrieve the last fileline from the block
+        my $fileline = CALLERS::<$*prs>.last-fileline; 
        my ProcessedState $*prs .= new;
         $!scoped-data.in-q-code = True if $from eq 'q-code';
         if $ast ~~ (Str, RakuAST::Doc::Paragraph).any {
@@ -2292,7 +2297,7 @@ class RakuDoc::Processor {
             for $ast.paragraphs {
                 if $_ ~~ Str and $from ~~ < rakudoc pod section semantic nested cell>.any {
                     $!scoped-data.counter-tracker.process-counter( 'para', 1 );
-                    $.gen-paraish( $_.trim, %(), 'para', 1, False );
+                    $.gen-paraish( $_.trim, %(), 'para', 1, False, $fileline );
                 }
                 else {
                     $.handle( $_ );

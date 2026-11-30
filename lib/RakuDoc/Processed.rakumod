@@ -53,6 +53,8 @@ class ProcessedState {
 
     #| Array to signal when one or more inline defn are made in a Paragraph
     has @.inline-defns;
+    #| the last fileline obtained from a block
+    has $.last-fileline is rw = 0;
 
     multi method gist(ProcessedState:U: ) { 'Undefined ProcessedState object' }
 
