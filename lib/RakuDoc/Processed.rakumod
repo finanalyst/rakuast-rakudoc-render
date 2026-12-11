@@ -54,7 +54,7 @@ class ProcessedState {
     #| Array to signal when one or more inline defn are made in a Paragraph
     has @.inline-defns;
     #| the last fileline obtained from a block
-    has $.last-fileline is rw = 0;
+    has $.last-fileline is default(0) is rw;
 
     multi method gist(ProcessedState:U: ) { 'Undefined ProcessedState object' }
 
@@ -229,5 +229,6 @@ multi sub infix:<+>( ProcessedState $p, ProcessedState $q ) is export {
     for $q.q-codes.kv -> $k, $v { # no multiple values
         $p.q-codes{$k} = $v # redefinition possible
     }
+    $p.last-fileline = max $q.last-fileline, $p.last-fileline;
     $p
 }

@@ -388,7 +388,7 @@ class RakuDoc::Processor {
             ~ ( ' [extended]' unless $ast.for or $ast.abbreviated or $ast.directive )
             if $.debug (cont) BlockType;
         # get fileline
-        my $fileline = $ast.fileline.subst(/ ^ .+ \: /, '');
+        my $fileline = $ast.fileline.subst(/ ^ .+ \: /, '').Int;
         $prs.last-fileline = $fileline;
         # create config
         my %config = $.merged-config( $ast, "$type$level" );
@@ -973,6 +973,11 @@ class RakuDoc::Processor {
         my $rem = '';
         $rem = $.complete-item-list ~ $.complete-defn-list unless $!scoped-data.in-item;
         my %config = $.merged-config($, 'para' );
+        # since Para does not yet have a fileline method, use last fileline value
+        # TODO add call to fileline on ast when available
+        # my $fileline = $ast.fileline.subst(/ ^ .+ \: /, '').Int;
+        # $*prs.last-fileline = $fileline;
+        my $fileline = $*prs.last-fileline;
         do {
             my ProcessedState $*prs .= new;
             for $ast.atoms { $.handle($_) }
@@ -1000,7 +1005,7 @@ class RakuDoc::Processor {
             }
             elsif $!scoped-data.last-starter ~~ < document section semantic >.any {
                  my $rv = %!templates<para>(
-                    %( :$contents, :$target, %config )
+                    %( :$contents, :$target, :$fileline, %config )
                 );
                 $prs.body ~= $rv;
             }
@@ -1130,10 +1135,10 @@ class RakuDoc::Processor {
         %config<id> //= $.name-id($caption);
         self.help-toc(%config<toc>, $prs, $caption, %config<id>, ( %config<headlevel> // $level), $numeration);
         $prs.body ~= %!templates{ $type }(
-            %( :@extension, :$contents, :$numeration, :$caption, :$fileline, %config)
+            %( :@extension, :$contents, :$numeration, :$caption, :fileline( max($fileline, $prs.last-fileline)), %config)
         );
         $!scoped-data.in-para = False;
-        self.manage-numalias($type, $level, $contents, $caption, $fileline, %config);
+        self.manage-numalias($type, $level, $contents, $caption, max($fileline, $prs.last-fileline), %config);
     }
     #| A header adds contents at given level to ToC, unless overridden by toc/headlevel/caption
     #| toc and caption can be set by a config directive,
@@ -1379,7 +1384,7 @@ class RakuDoc::Processor {
         }
         $from-extension
     }
-    method make-placement( :$uri, :$caption, :%config, :$template, :$level ) {
+    method make-placement( :$uri, :$caption, :%config, :$template, :$level, :$fileline ) {
         my Bool $keep-format = False;
         # defaults when no schema is explicit
         my $schema = 'file';
@@ -1388,6 +1393,7 @@ class RakuDoc::Processor {
         #defaults to text type of contents, could be blob from https
         %config<content-type> = 'text';
         my $prs := $*prs;
+        $prs.last-fileline = $fileline;
         if $uri ~~ / ^ $<sch> = (\w+) ':' $<body> = (.+) $ / {
             $schema = $/<sch>.Str;
             $uri-body = $/<body>.Str
@@ -1507,7 +1513,7 @@ class RakuDoc::Processor {
              }
         }
         my $placement = %!templates{ $template }(
-            %( %config, :$caption, :$keep-format, :$schema, :$uri-body, :$uri, :$level, :contents($contents) )
+            %( %config, :$caption, :$keep-format, :$schema, :$uri-body, :$uri, :$level, :$fileline, :contents($contents) )
         );
         if $placement ~~ PStr {
             $prs.body ~= $placement;

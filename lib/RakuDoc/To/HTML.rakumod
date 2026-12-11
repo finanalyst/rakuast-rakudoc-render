@@ -398,7 +398,7 @@ class RakuDoc::To::HTML {
             place => -> %prm, $tmpl {
                 # Filter undefined head options (e.g. level) so the head template
                 # does not warn about uninitialized values.
-                my %head = %prm<id target delta numeration level>:p;
+                my %head = %prm<id target delta numeration level fileline>:p;
                 my $rv = $tmpl('head', %(
                     :contents(%prm<caption> // ''),
                     |%head.grep({ .value.defined })

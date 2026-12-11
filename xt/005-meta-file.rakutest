@@ -1,6 +1,5 @@
 use Test;
 use Test::META;
 plan 1;
-diag "prove6 must be run with RAKUDO_RAKUAST=1";
 meta-ok;
 done-testing;
