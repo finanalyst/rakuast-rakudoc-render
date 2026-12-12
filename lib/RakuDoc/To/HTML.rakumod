@@ -826,8 +826,8 @@ class RakuDoc::To::HTML {
                         $tmpl.globals.escape.( %prm<title-target> )
                     }"></div>]
                 }
-                $rv ~= '<h1 class="title">' ~ %prm<title> ~ "</h1>\n\n" ~
-                (%prm<subtitle> ?? ( "\t" ~ %prm<subtitle> ~ "\n\n" ) !! '') ~
+                $rv ~= '<h1 class="title" data-fileline="1">' ~ %prm<title> ~ "</h1>\n\n" ~
+                (%prm<subtitle> ?? ( "\t\<p  data-fileline=\"2\">" ~ %prm<subtitle> ~ "</p>\n\n" ) !! '') ~
                 ( %prm<rendered-toc> if %prm<rendered-toc> && %prm<document-options><auto-toc> )
             },
             # the main section of body
